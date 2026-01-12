@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <regex.h>
 
 long int get_file_size(FILE *file) {
   fseek(file, 0, SEEK_END);
@@ -19,6 +20,7 @@ int count_lines(FILE *file) {
         lines++;
   }
   printf("Lines: %d\n", lines);
+  rewind(file);
   return lines;
 }
 
@@ -36,33 +38,59 @@ void search_pattern(FILE *file, const char *pattern) {
 
     // Searches for first instance of pattern in line
     if (strstr(line, pattern)) {
-      printf("Line %d: %s", line_number, line);
+      printf("%s (Line %d)\n", line, line_number);
     }
     line_number++;
   }
 }
 
+void search_pattern_regex(FILE *file, const char *pattern) {
+  char line[1024];
+  int line_number = 1;
+  regex_t regex;
+
+  if (regcomp(&regex, pattern, REG_EXTENDED) != 0) {
+        fprintf(stderr, "Error compiling regex: %s\n", pattern);
+        return;
+    }
+  
+    while (fgets(line, sizeof(line), file)) {
+        if (regexec(&regex, line, 0, NULL, 0) == 0) {
+            printf("%s (Line %d)\n", line, line_number);
+        }
+        line_number++;
+    }
+
+    regfree(&regex);
+}
+
+
 // argv[] represents an array of command line strings
 int main(int argc, char *argv[]) {
   if (argc < 3) {
-    fprintf(stderr, "Usage: %s <pattern> <filename>\n", argv[0]);
+    fprintf(stderr, "Usage: %s <pattern> <filename> <option>\n", argv[0]);
     return 1;
   }
-
-// Read file into file pointer variable
+  
+  // Read file into file pointer variable
   FILE *file = fopen(argv[2], "r");
   if (!file) {
     fprintf(stderr, "Error opening file: %s\n", argv[2]);
     return 1;
   }
 
+  printf("File info\n");
   get_file_size(file);
   count_lines(file);
 
-  printf("Simple search\n");
-  search_pattern(file, argv[1]);
+  if (argc > 3 && argv[3][0] == '-' && argv[3][1] == 'r') {
+    printf("\nSimple search results with regex\n");
+    search_pattern_regex(file, argv[1]);
+  } else {
+    printf("\nSimple search results\n");
+    search_pattern(file, argv[1]);
+  }
+
   fclose(file);
   return 0;
 }
-
-
