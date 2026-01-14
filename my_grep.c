@@ -29,6 +29,7 @@ void search_pattern(FILE *file, const char *pattern) {
 // Creates a variable line, which is an array of 1024 "char" elements  
   char line[1024];
   int line_number = 1;
+  int lines_with_pattern = 0;
 
 // Common way to read a file, line-by-line
 // Stores characters in the buffer variable line
@@ -41,7 +42,9 @@ void search_pattern(FILE *file, const char *pattern) {
       printf("%s (Line %d)\n", line, line_number);
     }
     line_number++;
+    lines_with_pattern++;
   }
+
 }
 
 void search_pattern_regex(FILE *file, const char *pattern) {
